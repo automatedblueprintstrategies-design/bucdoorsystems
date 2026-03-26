@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google Reviews</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica', 'Arial', sans-serif;
+            background: transparent;
+            padding: 40px 20px;
+        }
+
+        .reviews-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            position: relative;
+            overflow: hidden;
+            cursor: grab;
+            padding: 0 10px;
+        }
+
+        .reviews-container:active {
+            cursor: grabbing;
+        }
+
+        .reviews-slider {
+            display: flex;
+            gap: 20px;
+            padding: 20px 0;
+            transition: transform 0.4s ease;
+        }
+
+        .review-card {
+            flex: 0 0 calc(33.333% - 14px);
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+            pointer-events: none;
+            min-height: 280px;
+            max-height: 280px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .review-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+        }
+
+        .review-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        /* Use either an <img> or a .review-avatar-initial div for no-photo reviewers */
+        .review-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: #e0e0e0;
+            pointer-events: none;
+            -webkit-user-drag: none;
+            flex-shrink: 0;
+        }
+
+        .review-avatar-initial {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 700;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .review-info {
+            flex: 1;
+        }
+
+        .review-author {
+            font-size: 15px;
+            font-weight: 600;
+            color: #202124;
+            margin-bottom: 2px;
+        }
+
+        .review-meta {
+            font-size: 13px;
+            color: #5f6368;
+        }
+
+        .google-icon {
+            width: 24px;
+            height: 24px;
+            position: absolute;
+            top: 24px;
+            right: 24px;
+            pointer-events: none;
+        }
+
+        .stars {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 16px;
+        }
+
+        .star {
+            color: #fbbc04;
+            font-size: 24px;
+        }
+
+        .review-text {
+            color: #5f6368;
+            font-size: 15px;
+            line-height: 1.6;
+            display: -webkit-box;
+            -webkit-line-clamp: 6;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex: 1;
+        }
+
+        .nav-button {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            transition: all 0.2s ease;
+            z-index: 10;
+            opacity: 0.7;
+        }
+
+        .nav-button:hover {
+            opacity: 1;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .nav-button:active {
+            transform: translateY(-50%) scale(0.95);
+            background: rgba(0,0,0,0.1);
+        }
+
+        .nav-button.prev { left: 5px; }
+        .nav-button.next { right: 5px; }
+
+        .nav-button svg {
+            width: 24px;
+            height: 24px;
+        }
+
+        .progress-bar {
+            display: none;
+            gap: 8px;
+            justify-content: center;
+            margin-top: 30px;
+        }
+
+        .progress-dot {
+            width: 40px;
+            height: 4px;
+            background: #e0e0e0;
+            border-radius: 2px;
+            transition: background 0.3s ease;
+        }
+
+        .progress-dot.active {
+            background: #0B2D52;
+        }
+
+        @media (max-width: 768px) {
+            body { padding: 20px 0; }
+
+            .reviews-container {
+                padding: 0;
+                max-width: 100%;
+            }
+
+            .review-card {
+                flex: 0 0 calc(100vw - 40px);
+                min-width: calc(100vw - 40px);
+                max-width: calc(100vw - 40px);
+                margin: 0 20px;
+                min-height: 310px;
+                max-height: 310px;
+            }
+
+            .reviews-slider {
+                padding: 20px 0;
+                gap: 0;
+            }
+
+            .nav-button {
+                width: 40px;
+                height: 40px;
+                opacity: 0.5;
+            }
+
+            .nav-button:active,
+            .nav-button:hover { opacity: 0.5; }
+
+            .nav-button.prev { left: 20px; }
+            .nav-button.next { right: 20px; }
+
+            .review-text { -webkit-line-clamp: 5; }
+
+            .progress-bar {
+                display: flex;
+                margin-top: 20px;
+            }
+
+            .progress-dot { width: 30px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="reviews-container" id="container">
+        <button class="nav-button prev" onclick="manualSlide(-1)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M15 18l-6-6 6-6"/>
+            </svg>
+        </button>
+
+        <div class="reviews-slider" id="slider">
+
+            <!-- =====================================================
+                 HOW TO ADD A REVIEW:
+                 1. Copy one of the review-card blocks below
+                 2. Paste it right before the closing </div> of #slider
+                 3. Update: name, @handle, time ago, review text
+                 4. For avatar photo: use <img src="URL" class="review-avatar">
+                 5. For no photo: use <div class="review-avatar-initial" style="background:#COLOR;">X</div>
+                    (replace X with first letter of name, pick any background color)
+                 6. Add a matching <div class="progress-dot"></div> in the .progress-bar below
+            ====================================================== -->
+
+            <!-- Review 1 -->
+            <div class="review-card">
+                <div class="review-header">
+                    <div class="review-avatar-initial" style="background: #4285F4;">G</div>
+                    <div class="review-info">
+                        <div class="review-author">Google Reviewer</div>
+                        <div class="review-meta">· 2 months ago</div>
+                    </div>
+                </div>
+                <svg class="google-icon" viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                </svg>
+                <div class="stars">
+                    <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+                </div>
+                <div class="review-text">
+                    My spring broke on a Sunday morning and Buc Door Systems had a tech out within the hour. Fixed fast, priced fairly, no upselling. Exactly what you want in an emergency. Highly recommended!
+                </div>
+            </div>
+
+            <!-- Review 2 -->
+            <div class="review-card">
+                <div class="review-header">
+                    <div class="review-avatar-initial" style="background: #34A853;">G</div>
+                    <div class="review-info">
+                        <div class="review-author">Google Reviewer</div>
+                        <div class="review-meta">· 3 months ago</div>
+                    </div>
+                </div>
+                <svg class="google-icon" viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                </svg>
+                <div class="stars">
+                    <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+                </div>
+                <div class="review-text">
+                    Had a full garage door replacement done and couldn't be happier. The install was clean, the new door looks great, and they walked me through everything. Took the $100 off deal too — great value.
+                </div>
+            </div>
+
+            <!-- Review 3 — PLACEHOLDER: replace with real review -->
+            <div class="review-card">
+                <div class="review-header">
+                    <div class="review-avatar-initial" style="background: #EA4335;">M</div>
+                    <div class="review-info">
+                        <div class="review-author">Google Reviewer</div>
+                        <div class="review-meta">· 1 month ago</div>
+                    </div>
+                </div>
+                <svg class="google-icon" viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                </svg>
+                <div class="stars">
+                    <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+                </div>
+                <div class="review-text">
+                    Called late on a weeknight when my door wouldn't close and my garage was wide open. Buc Door Systems came out the same night and had it fixed in under an hour. Absolute lifesavers.
+                </div>
+            </div>
+
+            <!-- Review 4 — PLACEHOLDER: replace with real review -->
+            <div class="review-card">
+                <div class="review-header">
+                    <div class="review-avatar-initial" style="background: #FBBC05;">J</div>
+                    <div class="review-info">
+                        <div class="review-author">Google Reviewer</div>
+                        <div class="review-meta">· 2 months ago</div>
+                    </div>
+                </div>
+                <svg class="google-icon" viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                </svg>
+                <div class="stars">
+                    <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+                </div>
+                <div class="review-text">
+                    Buc Door Systems serviced our door twice — once for a broken cable and once for a tune-up. Both times on time, honest about what was needed, and reasonably priced. Won't use anyone else.
+                </div>
+            </div>
+
+        </div><!-- end #slider -->
+
+        <button class="nav-button next" onclick="manualSlide(1)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9 18l6-6-6-6"/>
+            </svg>
+        </button>
+
+        <!-- One dot per review card — add a dot when you add a card -->
+        <div class="progress-bar">
+            <div class="progress-dot active"></div>
+            <div class="progress-dot"></div>
+            <div class="progress-dot"></div>
+            <div class="progress-dot"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentSlide = 0;
+        const slider = document.getElementById('slider');
+        const container = document.getElementById('container');
+        const dots = document.querySelectorAll('.progress-dot');
+        let autoSlideInterval;
+        let autoSlidePaused = false;
+        const isMobile = window.innerWidth <= 768;
+
+        let isDragging = false;
+        let startX = 0;
+        let currentX = 0;
+        let dragOffset = 0;
+
+        if (!isMobile) {
+            container.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                startX = e.pageX;
+                slider.style.transition = 'none';
+            });
+
+            container.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                currentX = e.pageX;
+                dragOffset = currentX - startX;
+                const maxDrag = 50;
+                if (currentSlide === 0 && dragOffset > 0) dragOffset = Math.min(dragOffset * 0.2, maxDrag);
+                else if (currentSlide === 1 && dragOffset < 0) dragOffset = Math.max(dragOffset * 0.2, -maxDrag);
+                const offset = currentSlide === 0 ? 0 : -(slider.children[0].offsetWidth + 20);
+                slider.style.transform = `translateX(${offset + dragOffset}px)`;
+            });
+
+            container.addEventListener('mouseup', () => {
+                if (!isDragging) return;
+                isDragging = false;
+                slider.style.transition = 'transform 0.4s ease';
+                if (Math.abs(dragOffset) > 50) {
+                    if (dragOffset > 0 && currentSlide === 1) manualSlide(-1);
+                    else if (dragOffset < 0 && currentSlide === 0) manualSlide(1);
+                    else updateSlider();
+                } else {
+                    updateSlider();
+                }
+                dragOffset = 0;
+            });
+
+            container.addEventListener('mouseleave', () => {
+                if (isDragging) {
+                    isDragging = false;
+                    slider.style.transition = 'transform 0.4s ease';
+                    updateSlider();
+                    dragOffset = 0;
+                }
+            });
+        }
+
+        let touchStartX = 0;
+        let touchEndX = 0;
+
+        container.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].screenX; });
+        container.addEventListener('touchend', (e) => { touchEndX = e.changedTouches[0].screenX; handleSwipe(); });
+
+        function handleSwipe() {
+            const diff = touchStartX - touchEndX;
+            if (Math.abs(diff) > 50) manualSlide(diff > 0 ? 1 : -1);
+        }
+
+        function updateSlider() {
+            if (window.innerWidth <= 768) {
+                const cardWidth = slider.children[0].offsetWidth + 40;
+                slider.style.transform = `translateX(-${currentSlide * cardWidth}px)`;
+                dots.forEach((dot, i) => dot.classList.toggle('active', i === currentSlide));
+            } else {
+                slider.style.transform = currentSlide === 0 ? 'translateX(0)' : `translateX(-${slider.children[0].offsetWidth + 20}px)`;
+            }
+        }
+
+        function slide(direction) {
+            const totalCards = slider.children.length;
+            if (window.innerWidth <= 768) {
+                currentSlide = (currentSlide + direction + totalCards) % totalCards;
+            } else {
+                currentSlide = currentSlide === 0 ? 1 : 0;
+            }
+            updateSlider();
+        }
+
+        function manualSlide(direction) {
+            slide(direction);
+            pauseAutoSlide();
+        }
+
+        function pauseAutoSlide() {
+            clearInterval(autoSlideInterval);
+            autoSlidePaused = true;
+            setTimeout(() => { autoSlidePaused = false; startAutoSlide(); }, 15000);
+        }
+
+        function startAutoSlide() {
+            clearInterval(autoSlideInterval);
+            if (autoSlidePaused) return;
+            autoSlideInterval = setInterval(() => { if (!autoSlidePaused) slide(1); }, 5000);
+        }
+
+        startAutoSlide();
+        window.addEventListener('resize', () => { currentSlide = 0; updateSlider(); });
+        updateSlider();
+    </script>
+</body>
+</html>
