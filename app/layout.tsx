@@ -18,8 +18,8 @@ export const metadata: Metadata = {
   description: siteConfig.description,
   metadataBase: new URL(siteConfig.url),
   icons: {
-    icon: "/local-hauling-and-junk-removal-logo.png",
-    apple: "/local-hauling-and-junk-removal-logo.png",
+    icon: "/bucdoorsystems-logo.png",
+    apple: "/bucdoorsystems-logo.png",
   },
   openGraph: {
     title: siteConfig.name,
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     url: siteConfig.url,
     siteName: siteConfig.name,
     type: "website",
-    images: [{ url: "/local-hauling-and-junk-removal-logo.png" }],
+    images: [{ url: "/bucdoorsystems-logo.png" }],
   },
 };
 

@@ -419,6 +419,10 @@ export default function ContractorTemplate() {
         }}
       />
 
+      {/* ===== Technical Librarian Chat Widget (archived — re-enable by uncommenting) ===== */}
+      {/* <TechnicalLibrarianWidget /> */}
+
+
       {/* ===== Mobile click-to-call (fixed, fades out when contact section is visible) ===== */}
       <a
         href={siteConfig.phoneHref}
@@ -448,5 +452,180 @@ function ArrowRightIcon(props: React.SVGProps<SVGSVGElement>) {
     <svg viewBox="0 0 20 20" fill="currentColor" {...props}>
       <path d="M12.293 4.293L17 9l-4.707 4.707-1.414-1.414L13.172 10H3v-2h10.172l-3.293-3.293z" />
     </svg>
+  );
+}
+
+function TechnicalLibrarianWidget() {
+  const [phase, setPhase] = useState<"hidden" | "card" | "pill" | "open">("hidden");
+  const [messages, setMessages] = useState<{ role: "user" | "bot"; text: string; source?: string; caveat?: string }[]>([]);
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // After 3s show card, after 9s collapse to pill
+  useEffect(() => {
+    const t1 = setTimeout(() => setPhase(p => p === "hidden" ? "card" : p), 3000);
+    const t2 = setTimeout(() => setPhase(p => p === "card" ? "pill" : p), 9000);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+  }, []);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, loading]);
+
+  function openChat() {
+    setPhase("open");
+    if (messages.length === 0) {
+      setMessages([{ role: "bot", text: "Hello! Ask me about any part number, specification, or compatibility question from the product catalog." }]);
+    }
+    setTimeout(() => inputRef.current?.focus(), 150);
+  }
+
+  async function send() {
+    const q = input.trim();
+    if (!q || loading) return;
+    setInput("");
+    setMessages(m => [...m, { role: "user", text: q }]);
+    setLoading(true);
+    try {
+      const res = await fetch("https://technical-librarian.automatedblueprintstrategies.workers.dev/query", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: q, tenant_id: "tenant_apex_001" }),
+      });
+      const data = await res.json();
+      setMessages(m => [...m, { role: "bot", text: data.answer, source: data.source, caveat: data.caveat }]);
+    } catch {
+      setMessages(m => [...m, { role: "bot", text: "Connection error. Please try again." }]);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const pos = "fixed bottom-6 left-6 md:left-auto md:right-6 z-[60]";
+
+  return (
+    <>
+      <style>{`
+        @keyframes tl-rise {
+          from { opacity: 0; transform: translateY(14px); }
+          to   { opacity: 1; transform: translateY(0);    }
+        }
+        .tl-rise { animation: tl-rise 0.35s ease-out forwards; }
+      `}</style>
+
+      {/* ── Chat panel: full screen mobile, floating desktop ── */}
+      {phase === "open" && (
+        <div className="fixed inset-0 md:inset-auto md:bottom-24 md:right-6 z-[60] flex flex-col md:w-96 md:max-h-[560px] md:rounded-2xl shadow-2xl bg-white overflow-hidden border tl-rise">
+          {/* Header */}
+          <div className="flex items-center justify-between px-4 py-3 bg-gray-900 text-white shrink-0">
+            <div className="flex items-center gap-2">
+              <span className="text-lg">🔧</span>
+              <div>
+                <p className="font-semibold text-sm leading-tight">Product Assistant</p>
+                <p className="text-[10px] text-gray-400 leading-tight">Answers from the live catalog</p>
+              </div>
+            </div>
+            <button
+              onClick={() => setPhase("pill")}
+              className="opacity-60 hover:opacity-100 text-xl leading-none p-1 transition-opacity"
+              aria-label="Close"
+            >✕</button>
+          </div>
+
+          {/* Messages */}
+          <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-2">
+            {messages.map((m, i) => (
+              <div
+                key={i}
+                className={`max-w-[85%] rounded-xl px-3 py-2 text-sm leading-relaxed ${
+                  m.role === "user"
+                    ? "self-end bg-gray-900 text-white rounded-br-sm"
+                    : "self-start bg-gray-100 text-gray-900 rounded-bl-sm"
+                }`}
+              >
+                <p>{m.text}</p>
+                {m.source && <p className="mt-1 text-[10px] text-gray-400 font-mono break-all">📄 {m.source}</p>}
+                {m.caveat && <p className="mt-1 text-[11px] text-yellow-600 italic">⚠ {m.caveat}</p>}
+              </div>
+            ))}
+            {loading && (
+              <div className="self-start bg-gray-100 rounded-xl rounded-bl-sm px-3 py-2">
+                <span className="flex gap-1 items-center h-5">
+                  {[0, 1, 2].map(i => (
+                    <span key={i} className="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce" style={{ animationDelay: `${i * 0.15}s` }} />
+                  ))}
+                </span>
+              </div>
+            )}
+            <div ref={messagesEndRef} />
+          </div>
+
+          {/* Input */}
+          <div className="flex gap-2 p-3 border-t bg-gray-50 shrink-0">
+            <input
+              ref={inputRef}
+              className="flex-1 rounded-lg border px-3 py-2 text-sm outline-none focus:border-gray-900 transition-colors"
+              placeholder="Ask about a part number..."
+              value={input}
+              onChange={e => setInput(e.target.value)}
+              onKeyDown={e => e.key === "Enter" && send()}
+              disabled={loading}
+            />
+            <button
+              onClick={send}
+              disabled={loading}
+              className="rounded-lg bg-gray-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40 transition-opacity"
+            >
+              Send
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── Intro card (shows after 3s) ── */}
+      {phase === "card" && (
+        <div className={`${pos} tl-rise`}>
+          <div className="relative bg-white rounded-2xl shadow-2xl border p-4 w-72">
+            <button
+              onClick={() => setPhase("pill")}
+              className="absolute top-2 right-2 text-gray-300 hover:text-gray-500 transition-colors p-1 leading-none"
+              aria-label="Dismiss"
+            >✕</button>
+            <div className="flex items-center gap-3 mb-3">
+              <div className="h-10 w-10 rounded-full bg-gray-900 flex items-center justify-center text-xl shrink-0">🔧</div>
+              <div>
+                <p className="font-semibold text-sm text-gray-900">Have a question?</p>
+                <p className="text-xs text-gray-500">Ask our AI product assistant</p>
+              </div>
+            </div>
+            <button
+              onClick={openChat}
+              className="w-full rounded-xl bg-gray-900 text-white py-2.5 text-sm font-semibold hover:opacity-90 transition-opacity"
+            >
+              Ask About Parts →
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── Animated pill (after card dismisses) ── */}
+      {phase === "pill" && (
+        <div className={`${pos} tl-rise`}>
+          <div className="relative">
+            {/* Pulse ring */}
+            <span className="absolute -inset-1 rounded-full bg-gray-900 opacity-20 animate-ping" />
+            <button
+              onClick={openChat}
+              className="relative flex items-center gap-2 rounded-full bg-gray-900 text-white pl-4 pr-5 py-3 text-sm font-semibold shadow-xl hover:opacity-90 hover:scale-105 transition-transform"
+            >
+              <span className="text-base">🔧</span>
+              Ask About Parts
+            </button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
